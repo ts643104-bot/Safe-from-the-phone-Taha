@@ -133,12 +133,14 @@ class MainActivity : AppCompatActivity() {
     private fun render(report: ScanReport) {
         scoreView.text = report.score.toString()
         statusView.text = report.verdict
+        Toast.makeText(this, "تذكير: الفحص لا يثبت خلو الهاتف من التجسس، ولا يرصد استخدام التطبيقات الأخرى للحساسات.", Toast.LENGTH_LONG).show()
         val critical = report.findings.count { it.risk.name == "CRITICAL" }
         val high = report.findings.count { it.risk.name == "HIGH" }
         subtitleView.text = "${report.findings.size} ملاحظة • $critical خطر شديد • $high خطر عالي"
         findingsHeader.text = "النتائج (${report.findings.size})"
         adapter.submit(report.findings)
-        Toast.makeText(this, "تنبيه: الفحص يعتمد على صلاحيات النظام ولا يثبت خلو الجهاز من التجسس", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "تذكير: الفحص لا يثبت خلو الهاتف من التجسس، ولا يرصد استخدام التطبيقات الأخرى للحساسات.", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "تذكير: الفحص لا يثبت خلو الهاتف من التجسس، ولا يرصد استخدام التطبيقات الأخرى للحساسات.", Toast.LENGTH_LONG).show()
     }
 
     private fun exportReport() {

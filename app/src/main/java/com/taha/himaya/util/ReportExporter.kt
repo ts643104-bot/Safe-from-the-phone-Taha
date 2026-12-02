@@ -50,8 +50,9 @@ object ReportExporter {
         appendLine("عدد التطبيقات المثبتة: ${report.installedCount}")
         appendLine("مدة الفحص: ${(report.finishedAt - report.startedAt) / 1000.0} ثانية")
         appendLine()
-        appendLine("حدود الفحص وملاحظات التغطية:")
-        report.coverageNotes.forEach { appendLine("  • $it") }
+        appendLine("حدود الفحص:")
+        appendLine("  التطبيق لا يضمن رصد استخدام التطبيقات الأخرى للكاميرا أو الميكروفون؛ راجع مؤشر الخصوصية ولوحة الخصوصية.")
+        appendLine("  الأذونات ومصادر التثبيت مؤشرات للمراجعة وليست تشخيصًا مؤكدًا بوجود برمجية خبيثة.")
         appendLine()
 
         appendLine("الملخص:")
@@ -101,7 +102,10 @@ object ReportExporter {
         root.put("score", report.score)
         root.put("verdict", report.verdict)
         root.put("installedCount", report.installedCount)
-        root.put("coverageNotes", JSONArray(report.coverageNotes))
+        root.put("coverageNotes", JSONArray(listOf(
+            "خدمة Himaya لا تراقب استخدام الحساسات لدى التطبيقات الأخرى؛ راجع مؤشر الخصوصية ولوحة الخصوصية في Android.",
+            "الأذونات ومصادر التثبيت مؤشرات للمراجعة وليست تشخيصًا مؤكدًا بوجود برمجية خبيثة."
+        )))
 
         val findings = JSONArray()
         report.findings.forEach { finding ->

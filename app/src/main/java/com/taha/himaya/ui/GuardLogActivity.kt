@@ -6,7 +6,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.taha.himaya.R
 import com.taha.himaya.guard.GuardLog
 
-/** Local history of sensor signals and explicit coverage limitations. */
+/** Local history of signals and sensor-monitoring coverage limitations. */
 class GuardLogActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,7 +26,7 @@ class GuardLogActivity : AppCompatActivity() {
     private fun render(text: TextView) {
         val entries = GuardLog.read(this)
         text.text = if (entries.isEmpty()) {
-            "لا توجد إشارات مسجلة. ملاحظة: Android لا يتيح لتطبيق عادي ضمان رصد استخدام التطبيقات الأخرى؛ راجع مؤشر الخصوصية ولوحة الخصوصية في النظام."
+            "لا توجد إشارات مسجلة. تطبيق Android عادي لا يرصد استخدام التطبيقات الأخرى؛ راجع مؤشر الخصوصية ولوحة الخصوصية في النظام."
         } else {
             entries.joinToString("\n")
         }

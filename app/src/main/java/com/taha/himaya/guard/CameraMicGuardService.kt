@@ -19,13 +19,8 @@ import com.taha.himaya.core.PackageUtils
 import com.taha.himaya.ui.MainActivity
 
 /**
- * Shows a visible foreground notice and records the system's monitoring limits.
- * A regular app cannot guarantee AppOps callbacks for other UIDs; the Android
- * privacy indicators and privacy dashboard remain authoritative for other apps.
- *
- * Android 11 and older do not expose this reliably, so on those versions the
- * service only shows a status notification and the user relies on the system
- * privacy indicator dot.
+ * Shows a visible foreground status notification. AppOps callbacks available
+ * to regular apps are UID-scoped; this service does not monitor other apps.
  */
 class CameraMicGuardService : Service() {
 
@@ -64,20 +59,39 @@ class CameraMicGuardService : Service() {
             startForeground(NOTIF_BASE, notification)
         }
 
+        recordCoverageLimit()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // Do not present this service as cross-app sensor surveillance.
-            startWatching()
-        } else {
-            GuardLog.add(this, "معلومة", "استخدم مؤشر الخصوصية في أندرويد لمراجعة وصول التطبيقات الأخرى إلى الحساسات")
+            startWatchingOwnUid()
         }
     }
 
+    private fun recordCoverageLimit() {
+        GuardLog.add(
+            this,
+            "معلومة",
+            "تطبيق عادي لا يستطيع رصد استخدام التطبيقات الأخرى للكاميرا والميكروفون؛ راجع مؤشر الخصوصية ولوحة الخصوصية في Android."
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        val notice = NotificationCompat.Builder(this, CHANNEL_ALERTS)
+            .setSmallIcon(R.drawable.ic_shield)
+            .setContentTitle("حدود حماية الحساسات")
+            .setContentText("الخدمة لا تراقب التطبيقات الأخرى؛ راجع مؤشر الخصوصية")
+            .setStyle(NotificationCompat.BigTextStyle().bigText(
+                "تطبيق Android عادي لا يستطيع ضمان مراقبة استخدام التطبيقات الأخرى للكاميرا أو الميكروفون. الخدمة لا ترصد تطبيقات أخرى. راجع مؤشر الخصوصية ولوحة الخصوصية في إعدادات Android."
+            ))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setAutoCancel(true)
+            .setContentIntent(openAppIntent())
+            .build()
+        runCatching { getSystemService(NotificationManager::class.java)?.notify(NOTIF_ALERT, notice) }
+    }
+
     @RequiresApi(Build.VERSION_CODES.S)
-    private fun startWatching() {
-        val appOps = getSystemService(AppOpsManager::class.java) ?: run {
-            recordCoverageLimit()
-            return
-        }
+    private fun startWatchingOwnUid() {
+        val appOps = getSystemService(AppOpsManager::class.java) ?: return
 
         val newListener = AppOpsManager.OnOpActiveChangedListener { op, uid, packageName, _, active, _, _ ->
             if (active && uid == applicationInfo.uid) onSensorOn(op, uid, packageName)
@@ -91,35 +105,12 @@ class CameraMicGuardService : Service() {
             )
         }.onSuccess {
             listener = newListener
-            recordCoverageLimit()
         }.onFailure {
-            recordCoverageLimit()
+            GuardLog.add(this, "معلومة", "تعذر تسجيل إشارات هذا التطبيق؛ الخدمة لا تراقب التطبيقات الأخرى.")
         }
     }
 
-    private fun recordCoverageLimit() {
-        GuardLog.add(
-            this,
-            "معلومة",
-            "رصد أندرويد يقتصر على هذا التطبيق؛ لا يمكن ضمان مراقبة التطبيقات الأخرى. راجع مؤشر الخصوصية ولوحة الخصوصية."
-        )
-        val notice = NotificationCompat.Builder(this, CHANNEL_ALERTS)
-            .setSmallIcon(R.drawable.ic_shield)
-            .setContentTitle("حدود حماية الحساسات")
-            .setContentText("الحماية لا ترصد التطبيقات الأخرى؛ راجع مؤشر الخصوصية في Android")
-            .setStyle(NotificationCompat.BigTextStyle().bigText(
-                "تطبيق أندرويد عادي لا يستطيع ضمان مراقبة استخدام التطبيقات الأخرى للكاميرا أو الميكروفون. هذه الخدمة ليست كاشف تجسس. راجع مؤشر الخصوصية ولوحة الخصوصية في إعدادات Android."
-            ))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .setAutoCancel(true)
-            .setContentIntent(openAppIntent())
-            .build()
-        runCatching { getSystemService(NotificationManager::class.java)?.notify(NOTIF_ALERT, notice) }
-    }
-
     private fun onSensorOn(op: String, uid: Int, packageName: String?) {
-        // Only UID-scoped callbacks can ever be processed below.
         if (uid != applicationInfo.uid) return
         val pkg = packageName ?: this.packageName
 
@@ -133,10 +124,10 @@ class CameraMicGuardService : Service() {
     private fun notifyAlert(what: String, label: String) {
         val notification = NotificationCompat.Builder(this, CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_shield)
-            .setContentTitle("نشاط $what مسجّل من النظام")
-            .setContentText("التطبيق: $label — تحقق من مؤشر الخصوصية")
+            .setContentTitle("نشاط مسجّل لهذا التطبيق")
+            .setContentText("$what: $label — لا يرصد هذا التطبيقات الأخرى")
             .setStyle(NotificationCompat.BigTextStyle().bigText(
-                "أبلغ أندرويد عن استخدام $what بواسطة \"$label\" ضمن الأحداث التي يتيحها النظام. تحقق من مؤشر الخصوصية وأذونات التطبيق؛ التنبيه ليس دليلًا على وجود تجسس."
+                "أبلغ Android عن استخدام $what من هذا التطبيق. التنبيه لا يرصد التطبيقات الأخرى ولا يثبت وجود تجسس."
             ))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
@@ -151,15 +142,15 @@ class CameraMicGuardService : Service() {
     }
 
     private fun buildBaseNotification(): Notification {
-        val text = "الخدمة مفعّلة، لكنها لا ترصد استخدام التطبيقات الأخرى؛ راجع مؤشر الخصوصية في Android"
+        val text = "الخدمة مفعّلة ولا تراقب استخدام التطبيقات الأخرى للكاميرا أو الميكروفون"
 
         return NotificationCompat.Builder(this, CHANNEL_BASE)
             .setSmallIcon(R.drawable.ic_shield)
-            .setContentTitle("خدمة Himaya مفعّلة — ليست مراقبة للتطبيقات الأخرى")
+            .setContentTitle("خدمة Himaya مفعّلة؛ لا تراقب التطبيقات الأخرى")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    "$text. أندرويد لا يتيح للتطبيق العادي ضمان رصد استخدام التطبيقات الأخرى؛ راقب مؤشر الخصوصية الأخضر في النظام."
+                    "$text. راجع مؤشر الخصوصية ولوحة الخصوصية في إعدادات Android لمراجعة استخدام التطبيقات الأخرى."
                 } else text
             ))
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -188,7 +179,7 @@ class CameraMicGuardService : Service() {
                 "حالة الحماية",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "إشعار ظاهر يوضح أن خدمة Himaya مفعّلة مع حدود الرصد"
+                description = "إشعار ظاهر يوضح حدود رصد الخدمة"
                 setShowBadge(false)
             }
         )

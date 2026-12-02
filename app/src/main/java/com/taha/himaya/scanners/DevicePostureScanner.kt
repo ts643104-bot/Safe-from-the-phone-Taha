@@ -1,18 +1,14 @@
 package com.taha.himaya.scanners
 
 import android.app.KeyguardManager
+import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.os.Build
-import android.os.storage.StorageManager
 import android.provider.Settings
-import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Locale
 import com.taha.himaya.core.Category
 import com.taha.himaya.core.Finding
 import com.taha.himaya.core.RiskLevel
 import com.taha.himaya.core.Scanner
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -102,7 +98,7 @@ class DevicePostureScanner(private val context: Context) : Scanner {
                 category = Category.DEVICE_POSTURE,
                 risk = RiskLevel.MEDIUM,
                 title = "التخزين مش مشفّر",
-                detail = "ظهرت حالة التشفير غير مفعّلة؛ قد لا تكون هذه المعلومة متاحة أو دقيقة على كل الأجهزة.",
+                detail = "ظهرت حالة التشفير غير مفعّلة؛ قد تختلف الدقة حسب إصدار Android والشركة المصنّعة.",
                 advice = "تحقق يدويًا من الإعدادات ← الأمان والخصوصية ← التشفير وبيانات الاعتماد."
             )
         }
@@ -119,8 +115,8 @@ class DevicePostureScanner(private val context: Context) : Scanner {
     }
 
     private fun isStorageEncryptionKnownInactive(): Boolean = runCatching {
-        val storage = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager
+        val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
             ?: return@runCatching false
-        !storage.isEncrypted(File("/data"))
+        dpm.storageEncryptionStatus == DevicePolicyManager.ENCRYPTION_STATUS_INACTIVE
     }.getOrDefault(false)
 }
