@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_primary">#0F6B4F</color>
+    <color name="brand_primary_dark">#0A4A36</color>
+    <color name="brand_accent">#1FA97A</color>
+    <color name="surface_light">#FFFFFF</color>
+    <color name="background_light">#F5F7F6</color>
+
+    <color name="risk_critical">#C62828</color>
+    <color name="risk_high">#E65100</color>
+    <color name="risk_medium">#B58900</color>
+    <color name="risk_low">#1565C0</color>
+    <color name="risk_info">#546E7A</color>
+</resources>

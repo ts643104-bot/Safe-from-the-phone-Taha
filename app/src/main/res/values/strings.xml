@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">درع طه | Himaya</string>
+    <string name="scan_button">فحص شامل</string>
+    <string name="scanning">بيفحص...</string>
+    <string name="findings_header">النتائج</string>
+    <string name="apps_button">التطبيقات الخطرة</string>
+    <string name="export_button">تصدير التقرير</string>
+    <string name="guard_switch">حماية الكاميرا والميكروفون</string>
+    <string name="guard_log_link">سجل الحماية</string>
+    <string name="guard_log_title">سجل الحماية</string>
+    <string name="guard_log_clear">امسح السجل</string>
+    <string name="apps_title">التطبيقات حسب الخطورة</string>
+    <string name="apps_empty">مفيش تطبيقات خطيرة. تمام.</string>
+    <string name="idle_title">لسه معملتش فحص</string>
+    <string name="idle_subtitle">دوس فحص شامل وشوف مين على تليفونك</string>
+    <string name="footer_note">درع طه للأمن والأمان • تصميم المهندس طه • فحص محلي للقراءة فقط، بلا إنترنت أو تعديل للجهاز.</string>
+</resources>
