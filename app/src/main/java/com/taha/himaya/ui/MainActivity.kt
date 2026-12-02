@@ -53,7 +53,11 @@ class MainActivity : AppCompatActivity() {
 
     private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* the guard still works without the banner; the alert channel needs it */ }
+    ) { granted ->
+        if (granted && prefs.guardEnabled) {
+            runCatching { CameraMicGuardService.start(this) }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
@@ -133,14 +137,12 @@ class MainActivity : AppCompatActivity() {
     private fun render(report: ScanReport) {
         scoreView.text = report.score.toString()
         statusView.text = report.verdict
-        Toast.makeText(this, "تذكير: الفحص لا يثبت خلو الهاتف من التجسس، ولا يرصد استخدام التطبيقات الأخرى للحساسات.", Toast.LENGTH_LONG).show()
         val critical = report.findings.count { it.risk.name == "CRITICAL" }
         val high = report.findings.count { it.risk.name == "HIGH" }
         subtitleView.text = "${report.findings.size} ملاحظة • $critical خطر شديد • $high خطر عالي"
         findingsHeader.text = "النتائج (${report.findings.size})"
         adapter.submit(report.findings)
-        Toast.makeText(this, "تذكير: الفحص لا يثبت خلو الهاتف من التجسس، ولا يرصد استخدام التطبيقات الأخرى للحساسات.", Toast.LENGTH_LONG).show()
-        Toast.makeText(this, "تذكير: الفحص لا يثبت خلو الهاتف من التجسس، ولا يرصد استخدام التطبيقات الأخرى للحساسات.", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "تذكير: الفحص لا يثبت خلو الهاتف من التجسس، وخدمة الإشعار لا ترصد حساسات التطبيقات الأخرى.", Toast.LENGTH_LONG).show()
     }
 
     private fun exportReport() {
@@ -169,7 +171,7 @@ class MainActivity : AppCompatActivity() {
                 guardSwitch.isChecked = false
                 guardSwitch.setOnCheckedChangeListener { _, checked -> setGuard(checked) }
                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                Toast.makeText(this, "اسمح بالإشعارات أولًا لتصلك تنبيهات الحماية", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "اسمح بالإشعارات أولًا لتظهر حالة الخدمة وحدود الرصد", Toast.LENGTH_LONG).show()
                 return
             }
         }
