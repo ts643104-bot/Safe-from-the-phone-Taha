@@ -19,12 +19,9 @@ import com.taha.himaya.core.PackageUtils
 import com.taha.himaya.ui.MainActivity
 
 /**
- * Watches the system for camera and microphone use by ANY app.
- *
- * Android exposes these AppOps callbacks publicly, but normal apps without the
- * privileged WATCH_APPOPS permission can watch only operations from their own UID.
- * The guard is explicitly best-effort; the system privacy indicators remain the
- * authoritative way to see camera/microphone use by other apps.
+ * Shows a visible foreground notice and records the system's monitoring limits.
+ * A regular app cannot guarantee AppOps callbacks for other UIDs; the Android
+ * privacy indicators and privacy dashboard remain authoritative for other apps.
  *
  * Android 11 and older do not expose this reliably, so on those versions the
  * service only shows a status notification and the user relies on the system
@@ -68,9 +65,7 @@ class CameraMicGuardService : Service() {
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // startWatchingActive is restricted to this app's UID for a regular app.
             // Do not present this service as cross-app sensor surveillance.
-            GuardLog.add(this, "معلومة", "لا يمكن لتطبيق عادي رصد استخدام التطبيقات الأخرى؛ راجع مؤشر الخصوصية في النظام")
             startWatching()
         } else {
             GuardLog.add(this, "معلومة", "استخدم مؤشر الخصوصية في أندرويد لمراجعة وصول التطبيقات الأخرى إلى الحساسات")
@@ -79,7 +74,10 @@ class CameraMicGuardService : Service() {
 
     @RequiresApi(Build.VERSION_CODES.S)
     private fun startWatching() {
-        val appOps = getSystemService(AppOpsManager::class.java) ?: return
+        val appOps = getSystemService(AppOpsManager::class.java) ?: run {
+            recordCoverageLimit()
+            return
+        }
 
         val newListener = AppOpsManager.OnOpActiveChangedListener { op, uid, packageName, _, active, _, _ ->
             if (active && uid == applicationInfo.uid) onSensorOn(op, uid, packageName)
@@ -93,17 +91,37 @@ class CameraMicGuardService : Service() {
             )
         }.onSuccess {
             listener = newListener
+            recordCoverageLimit()
         }.onFailure {
-            // A regular app is not granted WATCH_APPOPS. Keep coverage limitations visible.
-            GuardLog.add(this, "تنبيه", "تعذر رصد استخدام التطبيقات الأخرى؛ اعتمد على مؤشر الخصوصية في أندرويد")
+            recordCoverageLimit()
         }
     }
 
+    private fun recordCoverageLimit() {
+        GuardLog.add(
+            this,
+            "معلومة",
+            "رصد أندرويد يقتصر على هذا التطبيق؛ لا يمكن ضمان مراقبة التطبيقات الأخرى. راجع مؤشر الخصوصية ولوحة الخصوصية."
+        )
+        val notice = NotificationCompat.Builder(this, CHANNEL_ALERTS)
+            .setSmallIcon(R.drawable.ic_shield)
+            .setContentTitle("حدود حماية الحساسات")
+            .setContentText("الحماية لا ترصد التطبيقات الأخرى؛ راجع مؤشر الخصوصية في Android")
+            .setStyle(NotificationCompat.BigTextStyle().bigText(
+                "تطبيق أندرويد عادي لا يستطيع ضمان مراقبة استخدام التطبيقات الأخرى للكاميرا أو الميكروفون. هذه الخدمة ليست كاشف تجسس. راجع مؤشر الخصوصية ولوحة الخصوصية في إعدادات Android."
+            ))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setAutoCancel(true)
+            .setContentIntent(openAppIntent())
+            .build()
+        runCatching { getSystemService(NotificationManager::class.java)?.notify(NOTIF_ALERT, notice) }
+    }
+
     private fun onSensorOn(op: String, uid: Int, packageName: String?) {
-        val pkg = packageName
-            ?: packageManager.getPackagesForUid(uid)?.firstOrNull()
-            ?: return
-        if (pkg == this.packageName) return
+        // Only UID-scoped callbacks can ever be processed below.
+        if (uid != applicationInfo.uid) return
+        val pkg = packageName ?: this.packageName
 
         val what = if (op == AppOpsManager.OPSTR_CAMERA) "الكاميرا" else "الميكروفون"
         val label = PackageUtils.labelOf(this, pkg)
@@ -133,15 +151,11 @@ class CameraMicGuardService : Service() {
     }
 
     private fun buildBaseNotification(): Notification {
-        val text = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            "خدمة الحماية مفعّلة؛ رصد التطبيقات الأخرى محدود بقيود أندرويد"
-        } else {
-            "الرصد المباشر محدود على هذا الإصدار؛ اعتمد على مؤشرات الخصوصية في النظام"
-        }
+        val text = "الخدمة مفعّلة، لكنها لا ترصد استخدام التطبيقات الأخرى؛ راجع مؤشر الخصوصية في Android"
 
         return NotificationCompat.Builder(this, CHANNEL_BASE)
             .setSmallIcon(R.drawable.ic_shield)
-            .setContentTitle("حماية شغالة")
+            .setContentTitle("خدمة Himaya مفعّلة — ليست مراقبة للتطبيقات الأخرى")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -174,7 +188,7 @@ class CameraMicGuardService : Service() {
                 "حالة الحماية",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "إشعار ثابت إن الحماية شغالة"
+                description = "إشعار ظاهر يوضح أن خدمة Himaya مفعّلة مع حدود الرصد"
                 setShowBadge(false)
             }
         )
@@ -195,8 +209,6 @@ class CameraMicGuardService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val appOps = getSystemService(AppOpsManager::class.java)
             listener?.let { runCatching { appOps?.stopWatchingActive(it) } }
-        } else {
-            GuardLog.add(this, "معلومة", "انتهت خدمة الحماية")
         }
         listener = null
         super.onDestroy()

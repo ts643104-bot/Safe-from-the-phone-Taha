@@ -49,13 +49,19 @@ class ScanEngine(private val context: Context) {
         val installedCount = runCatching { PackageUtils.installedApps(context).size }
             .getOrDefault(0)
 
+        val coverageNotes = listOf(
+            "تطبيق Android عادي لا يستطيع ضمان رصد استخدام الكاميرا أو الميكروفون من التطبيقات الأخرى؛ راجع مؤشر الخصوصية ولوحة الخصوصية.",
+            "أذونات التطبيقات ومصادر التثبيت مؤشرات للمراجعة وليست تشخيصًا مؤكدًا بوجود برمجية خبيثة."
+        )
+
         return ScanReport(
             startedAt = startedAt,
             finishedAt = System.currentTimeMillis(),
             findings = findings.sortedByDescending { it.risk.weight },
             appRisks = appRisks,
             installedCount = installedCount,
-            errors = errors
+            errors = errors,
+            coverageNotes = coverageNotes
         )
     }
 }

@@ -48,7 +48,8 @@ data class ScanReport(
     val findings: List<Finding>,
     val appRisks: List<AppRisk>,
     val installedCount: Int,
-    val errors: List<String> = emptyList()
+    val errors: List<String> = emptyList(),
+    val coverageNotes: List<String> = emptyList()
 ) {
     /** 0..100. Use the highest risk per finding category so duplicate apps do not dominate. */
     val score: Int

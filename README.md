@@ -64,7 +64,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 أو افتح المشروع في Android Studio واعمل Gradle Sync وBuild. يحتاج البناء الأول إلى اتصال لتنزيل Gradle والاعتماديات. إذا أردت تثبيت APK بواسطة ADB، فعّل USB debugging لهذا الغرض فقط ثم أوقفه بعد التثبيت.
 
-> تم التحقق من ملفات موارد XML وغياب إذن INTERNET في manifest. لم يُنفذ Android build هنا لأن JDK وGradle وAndroid SDK وملف Gradle wrapper غير متاحة في بيئة العمل هذه.
+> بيئة العمل المحلية لا تحتوي JDK أو Gradle أو Android SDK لتشغيل البناء هنا؛ استخدم نتيجة GitHub Actions لتأكيد نجاح البناء قبل تثبيت APK.
 
 ---
 

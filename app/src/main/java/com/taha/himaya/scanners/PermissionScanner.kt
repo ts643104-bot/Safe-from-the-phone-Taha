@@ -79,7 +79,7 @@ class PermissionScanner(private val context: Context) : Scanner {
                 title = title,
                 detail = "الأذونات الممنوحة: ${labels.joinToString("، ")}",
                 packageName = app.packageName,
-                advice = "لو التطبيق مش محتاج كل ده، اسحب أذونه من الإعدادات ← التطبيقات ← الأذونات."
+                advice = "راجع حاجة التطبيق للأذونات في إعدادات Android؛ وجودها لا يثبت أن التطبيق يستخدمها بسوء نية."
             )
         }
 

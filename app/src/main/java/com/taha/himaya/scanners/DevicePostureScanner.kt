@@ -1,16 +1,18 @@
 package com.taha.himaya.scanners
 
 import android.app.KeyguardManager
-import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.os.Build
 import android.os.storage.StorageManager
-import java.io.File
 import android.provider.Settings
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Locale
 import com.taha.himaya.core.Category
 import com.taha.himaya.core.Finding
 import com.taha.himaya.core.RiskLevel
 import com.taha.himaya.core.Scanner
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.concurrent.TimeUnit

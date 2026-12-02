@@ -50,6 +50,9 @@ object ReportExporter {
         appendLine("عدد التطبيقات المثبتة: ${report.installedCount}")
         appendLine("مدة الفحص: ${(report.finishedAt - report.startedAt) / 1000.0} ثانية")
         appendLine()
+        appendLine("حدود الفحص وملاحظات التغطية:")
+        report.coverageNotes.forEach { appendLine("  • $it") }
+        appendLine()
 
         appendLine("الملخص:")
         for (level in listOf(RiskLevel.CRITICAL, RiskLevel.HIGH, RiskLevel.MEDIUM, RiskLevel.LOW, RiskLevel.INFO)) {
@@ -98,6 +101,7 @@ object ReportExporter {
         root.put("score", report.score)
         root.put("verdict", report.verdict)
         root.put("installedCount", report.installedCount)
+        root.put("coverageNotes", JSONArray(report.coverageNotes))
 
         val findings = JSONArray()
         report.findings.forEach { finding ->

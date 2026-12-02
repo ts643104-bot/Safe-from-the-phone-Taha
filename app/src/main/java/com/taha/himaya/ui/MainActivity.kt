@@ -138,6 +138,7 @@ class MainActivity : AppCompatActivity() {
         subtitleView.text = "${report.findings.size} ملاحظة • $critical خطر شديد • $high خطر عالي"
         findingsHeader.text = "النتائج (${report.findings.size})"
         adapter.submit(report.findings)
+        Toast.makeText(this, "تنبيه: الفحص يعتمد على صلاحيات النظام ولا يثبت خلو الجهاز من التجسس", Toast.LENGTH_LONG).show()
     }
 
     private fun exportReport() {
